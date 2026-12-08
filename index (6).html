@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THE BOILED ONE — Backrooms 3D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090705;
+      color: #f3ece1;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #monster-red-edges {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      box-shadow:
+        inset 0 0 95px 28px rgba(215, 10, 10, 0.82),
+        inset 0 0 32px 8px rgba(255, 28, 28, 0.95);
+    }
+
+    #monster-red-edges.active {
+      opacity: 1;
+      animation: redBorderPulse 0.55s infinite;
+    }
+
+    @keyframes redBorderPulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 90px 26px rgba(210, 8, 8, 0.78),
+          inset 0 0 30px 7px rgba(255, 22, 22, 0.92);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 125px 40px rgba(245, 12, 12, 0.95),
+          inset 0 0 44px 12px rgba(255, 48, 48, 1);
+      }
+    }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: rgba(16, 13, 10, 0.78);
+      border: 1px solid rgba(255, 232, 185, 0.18);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    #lobby-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 5, 4, 0.52);
+      backdrop-filter: blur(2px);
+    }
+
+    .lobby-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(16, 14, 12, 0.94);
+      border: 1px solid rgba(245, 220, 170, 0.16);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .lobby-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    .lobby-sub {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f1f5f9;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: #ef4444;
+    }
+
+    .rooms-box {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(10, 9, 8, 0.85);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .rooms-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .rooms-status-tag {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    #rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 132px;
+      overflow-y: auto;
+    }
+
+    .rooms-empty {
+      text-align: center;
+      padding: 12px 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .room-item:hover {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .room-count {
+      font-size: 11px;
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    .room-create-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    #join-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #join-btn:active {
+      transform: scale(0.99);
+    }
+
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      pointer-events: none;
+    }
+
+    #stick-zone {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #stick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin-top: -24px;
+      margin-left: -24px;
+      border-radius: 50%;
+      background: rgba(255, 224, 150, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    #look-zone {
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      bottom: 110px;
+      z-index: 22;
+      display: none;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .action-btns {
+      position: absolute;
+      bottom: 28px;
+      left: 24px;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(20, 16, 13, 0.78);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+
+    #death-jumpscare {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #040000;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    #boiled-face {
+      position: relative;
+      width: 310px;
+      height: 390px;
+      border-radius: 44% 44% 34% 34%;
+      background: radial-gradient(circle at 50% 26%, #7d5b4c 0%, #3d261e 52%, #130705 95%);
+      box-shadow: 0 0 120px rgba(200, 12, 12, 0.8), inset 0 0 45px rgba(0, 0, 0, 0.95);
+      transform: scale(0.2);
+    }
+
+    #boiled-face.active {
+      animation: boiledScareShake 0.09s infinite;
+    }
+
+    @keyframes boiledScareShake {
+      0% { transform: scale(1.75) translate(-22px, 16px) rotate(-6deg); filter: contrast(1.4) brightness(1.15); }
+      25% { transform: scale(2.15) translate(24px, -18px) rotate(6deg); filter: contrast(1.75) brightness(1.35); }
+      50% { transform: scale(2.35) translate(-26px, -12px) rotate(-5deg); filter: contrast(1.55) brightness(1.05); }
+      75% { transform: scale(2.15) translate(22px, 18px) rotate(5deg); filter: contrast(1.8) brightness(1.4); }
+      100% { transform: scale(1.95) translate(0px, 0px) rotate(0deg); filter: contrast(1.45) brightness(1.15); }
+    }
+
+    .eye {
+      position: absolute;
+      top: 31%;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 35%, #ffcf9e 75%, #2b0705 100%);
+      box-shadow: 0 0 24px rgba(255, 235, 205, 0.95), 0 0 8px #ff2a2a;
+    }
+
+    .eye.left { left: 21%; }
+    .eye.right { right: 21%; }
+
+    .pupil {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #080000;
+      transform: translate(-50%, -50%);
+    }
+
+    .mouth {
+      position: absolute;
+      bottom: 15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 148px;
+      height: 118px;
+      border-radius: 48% 48% 52% 52%;
+      background: radial-gradient(circle at 50% 35%, #060000 45%, #5c1610 92%, #9e2a1e 100%);
+      border: 4px solid #380d09;
+      box-shadow: inset 0 0 28px #000000, 0 0 25px rgba(170, 15, 15, 0.7);
+    }
+
+    #end-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 4, 4, 0.86);
+      padding: 20px;
+    }
+
+    .end-box {
+      background: #17120e;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .end-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 14px;
+      color: #fde68a;
+    }
+
+    .retry-btn {
+      padding: 11px 22px;
+      border: none;
+      border-radius: 10px;
+      background: #eab308;
+      color: #111;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="monster-red-edges"></div>
+  <div id="look-zone"></div>
+
+  <div id="hud">
+    <div class="hud-pill" id="cake-hud">الكيك: 0 / 5</div>
+    <div class="hud-pill" id="stamina-hud">الطاقة: 100%</div>
+    <div class="hud-pill" id="players-hud">الغرفة: room1 — اللاعبون: 1</div>
+  </div>
+
+  <div id="lobby-screen">
+    <div class="lobby-card">
+      <h1 class="lobby-title">THE BOILED ONE — الغرف النشطة</h1>
+      <p class="lobby-sub">اكتب اسمك، اختر غرفة فيها لاعبون أو أنشئ غرفة جديدة ثم ادخل مباشرة لجمع 5 قطع كيك.</p>
+
+      <div class="top-row">
+        <input id="server-input" class="field-input" type="text" value="wss://boild-1.onrender.com" placeholder="رابط السيرفر..." />
+        <input id="name-input" class="field-input" type="text" maxlength="16" placeholder="اكتب اسمك هنا..." />
+      </div>
+
+      <div class="rooms-box">
+        <div class="rooms-header">
+          <span>الغرف التي فيها لاعبون الآن:</span>
+          <span class="rooms-status-tag" id="rooms-status-tag">لا توجد غرف نشطة حالياً</span>
+        </div>
+        <div id="rooms-list">
+          <div class="rooms-empty">لا توجد غرف نشطة حالياً — اكتب اسم غرفة واضغط دخول لبدء غرفة جديدة.</div>
+        </div>
+        <div class="room-create-row">
+          <input id="room-input" class="field-input" type="text" maxlength="16" value="room1" placeholder="اسم الغرفة (مثال: room1)" />
+        </div>
+      </div>
+
+      <button id="join-btn" type="button">دخول الغرفة واللعب (مع الصوت)</button>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div id="stick-zone">
+      <div id="stick-knob"></div>
+    </div>
+    <div class="action-btns">
+      <button id="sprint-btn" class="touch-btn" type="button">ركض</button>
+    </div>
+  </div>
+
+  <div id="death-jumpscare">
+    <div id="boiled-face">
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="mouth"></div>
+    </div>
+  </div>
+
+  <div id="end-banner">
+    <div class="end-box">
+      <h2 class="end-title" id="end-title">انتهت الجولة</h2>
+      <button class="retry-btn" id="retry-btn" type="button">العودة للغرف النشطة</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game-canvas");
+      const redEdgesEl = document.getElementById("monster-red-edges");
+      const lookZoneEl = document.getElementById("look-zone");
+      const hudEl = document.getElementById("hud");
+      const cakeHudEl = document.getElementById("cake-hud");
+      const staminaHudEl = document.getElementById("stamina-hud");
+      const playersHudEl = document.getElementById("players-hud");
+      const lobbyEl = document.getElementById("lobby-screen");
+      const serverInput = document.getElementById("server-input");
+      const nameInput = document.getElementById("name-input");
+      const roomInput = document.getElementById("room-input");
+      const roomsListEl = document.getElementById("rooms-list");
+      const roomsStatusTagEl = document.getElementById("rooms-status-tag");
+      const joinBtn = document.getElementById("join-btn");
+      const touchControlsEl = document.getElementById("touch-controls");
+      const stickZone = document.getElementById("stick-zone");
+      const stickKnob = document.getElementById("stick-knob");
+      const sprintBtn = document.getElementById("sprint-btn");
+      const deathScareEl = document.getElementById("death-jumpscare");
+      const boiledFaceEl = document.getElementById("boiled-face");
+      const endBannerEl = document.getElementById("end-banner");
+      const endTitleEl = document.getElementById("end-title");
+      const retryBtn = document.getElementById("retry-btn");
+
+      const TARGET_CAKES = 5;
+      const WORLD_SIZE = 72;
+      const WALL_HEIGHT = 5.4;
+
+      const walls = [
+        { x: 10, z: 6, w: 14, d: 1.5 },
+        { x: 6, z: 10, w: 1.5, d: 14 },
+        { x: 28, z: 10, w: 18, d: 1.5 },
+        { x: 20, z: 20, w: 1.5, d: 14 },
+        { x: 34, z: 20, w: 14, d: 1.5 },
+        { x: 52, z: 14, w: 1.5, d: 18 },
+        { x: 10, z: 38, w: 18, d: 1.5 },
+        { x: 38, z: 34, w: 1.5, d: 16 },
+        { x: 24, z: 48, w: 18, d: 1.5 },
+        { x: 46, z: 48, w: 14, d: 1.5 },
+        { x: 14, z: 56, w: 16, d: 1.5 },
+        { x: 56, z: 38, w: 1.5, d: 14 }
+      ];
+
+      const cakeSpawns = [
+        { x: 12, z: 12 },
+        { x: 36, z: 8 },
+        { x: 60, z: 12 },
+        { x: 10, z: 46 },
+        { x: 30, z: 42 },
+        { x: 48, z: 30 },
+        { x: 62, z: 58 },
+        { x: 22, z: 62 }
+      ];
+
+      let state = {
+        playing: false,
+        dead: false,
+        won: false,
+        cakesCollected: 0,
+        stamina: 100,
+        sprinting: false,
+        spotted: false,
+        playerId: "p_" + Math.random().toString(36).slice(2, 8),
+        playerName: "Player",
+        roomName: "room1",
+        player: { x: 8, z: 8, r: 0.75, yaw: 0, pitch: 0 },
+        monster: { x: 60, z: 60, r: 1.05, speed: 6.4 },
+        cakes: [],
+        remotePlayers: {},
+        activeRooms: {}
+      };
+
+      let keys = {};
+      let moveVec = { x: 0, y: 0 };
+      let socket = null;
+      let lastSyncTime = 0;
+      let deathScareTimeout = null;
+      let audioCtx = null;
+      let lobbyAngle = 0;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x18130a);
+      scene.fog = new THREE.FogExp2(0x1d170c, 0.042);
+
+      const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 140);
+
+      const ambientLight = new THREE.AmbientLight(0x8e794c, 0.85);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xf6e3a1, 0x2c2212, 0.65);
+      scene.add(hemiLight);
+
+      const playerLight = new THREE.PointLight(0xffe8a3, 1.9, 18, 1.4);
+      scene.add(playerLight);
+
+      function makeCarpetTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#8c7338";
+        g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2200; i++) {
+          g.fillStyle = i % 2 === 0 ? "rgba(255,235,165,0.05)" : "rgba(35,25,8,0.08)";
+          g.fillRect((i * 37) % 256, (i * 73) % 256, 3, 3);
+        }
+        g.strokeStyle = "rgba(45, 34, 14, 0.25)";
+        g.lineWidth = 2;
+        g.strokeRect(1, 1, 254, 254);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(24, 24);
+        return tex;
+      }
+
+      function makeWallTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#b8994f";
+        g.fillRect(0, 0, 256, 256);
+        g.fillStyle = "#7c652f";
+        g.fillRect(0, 224, 256, 32);
+        g.strokeStyle = "rgba(55, 42, 16, 0.35)";
+        g.lineWidth = 3;
+        g.strokeRect(2, 2, 252, 252);
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = "rgba(255,244,195,0.04)";
+          g.fillRect((i * 53) % 256, (i * 97) % 256, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: makeCarpetTexture(),
+        roughness: 0.92,
+        metalness: 0.04
+      });
+
+      const ceilingMat = new THREE.MeshStandardMaterial({
+        color: 0xc9b37c,
+        roughness: 0.95,
+        metalness: 0.02
+      });
+
+      const wallMat = new THREE.MeshStandardMaterial({
+        map: makeWallTexture(),
+        roughness: 0.85,
+        metalness: 0.05
+      });
+
+      const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE), floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(WORLD_SIZE / 2, 0, WORLD_SIZE / 2);
+      scene.add(floorMesh);
+
+      const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE), ceilingMat);
+      ceilingMesh.rotation.x = Math.PI / 2;
+      ceilingMesh.position.set(WORLD_SIZE / 2, WALL_HEIGHT, WORLD_SIZE / 2);
+      scene.add(ceilingMesh);
+
+      const borderDefs = [
+        { x: WORLD_SIZE / 2, z: 0.75, w: WORLD_SIZE, d: 1.5 },
+        { x: WORLD_SIZE / 2, z: WORLD_SIZE - 0.75, w: WORLD_SIZE, d: 1.5 },
+        { x: 0.75, z: WORLD_SIZE / 2, w: 1.5, d: WORLD_SIZE },
+        { x: WORLD_SIZE - 0.75, z: WORLD_SIZE / 2, w: 1.5, d: WORLD_SIZE }
+      ];
+
+      for (const b of borderDefs) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, WALL_HEIGHT, b.d), wallMat);
+        m.position.set(b.x, WALL_HEIGHT / 2, b.z);
+        scene.add(m);
+      }
+
+      for (const w of walls) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, WALL_HEIGHT, w.d), wallMat);
+        m.position.set(w.x + w.w / 2, WALL_HEIGHT / 2, w.z + w.d / 2);
+        scene.add(m);
+      }
+
+      const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff5cc });
+      for (let lx = 12; lx < WORLD_SIZE; lx += 16) {
+        for (let lz = 12; lz < WORLD_SIZE; lz += 16) {
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.3), lightPanelMat);
+          panel.position.set(lx, WALL_HEIGHT - 0.07, lz);
+          scene.add(panel);
+        }
+      }
+
+      function createBoiledMonster3D() {
+        const group = new THREE.Group();
+
+        const torsoMat = new THREE.MeshStandardMaterial({
+          color: 0x4b3228,
+          roughness: 0.78,
+          metalness: 0.08
+        });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 2.5, 14), torsoMat);
+        torso.position.y = 1.65;
+        group.add(torso);
+
+        const headMat = new THREE.MeshStandardMaterial({
+          color: 0x6b493b,
+          roughness: 0.68,
+          metalness: 0.06
+        });
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 16), headMat);
+        head.scale.set(0.92, 1.25, 0.95);
+        head.position.y = 3.35;
+        group.add(head);
+
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfff2dc });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x120202 });
+
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), eyeWhiteMat);
+        leftEye.position.set(-0.22, 3.45, 0.54);
+        group.add(leftEye);
+
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), eyeWhiteMat);
+        rightEye.position.set(0.22, 3.45, 0.54);
+        group.add(rightEye);
+
+        const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), pupilMat);
+        leftPupil.position.set(-0.22, 3.45, 0.64);
+        group.add(leftPupil);
+
+        const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), pupilMat);
+        rightPupil.position.set(0.22, 3.45, 0.64);
+        group.add(rightPupil);
+
+        const mouthMat = new THREE.MeshBasicMaterial({ color: 0x190302 });
+        const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), mouthMat);
+        mouth.scale.set(1.1, 1.35, 0.45);
+        mouth.position.set(0, 3.05, 0.56);
+        group.add(mouth);
+
+        const monsterGlow = new THREE.PointLight(0xff2a2a, 1.6, 12, 1.6);
+        monsterGlow.position.set(0, 3.2, 0.8);
+        group.add(monsterGlow);
+
+        return group;
+      }
+
+      const monsterMesh = createBoiledMonster3D();
+      scene.add(monsterMesh);
+
+      const cakeMeshes = [];
+      const cakeBaseMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
+      const cakeTopMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x554400, roughness: 0.35 });
+
+      for (let i = 0; i < cakeSpawns.length; i++) {
+        const g = new THREE.Group();
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.55, 14), cakeBaseMat);
+        base.position.y = 0.55;
+        const icing = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.18, 14), cakeTopMat);
+        icing.position.y = 0.88;
+        g.add(base);
+        g.add(icing);
+        g.position.set(cakeSpawns[i].x, 0, cakeSpawns[i].z);
+        scene.add(g);
+        cakeMeshes.push(g);
+      }
+
+      const remotePlayerMeshes = {};
+      const remoteMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 });
+
+      function syncRemotePlayerMesh(rp) {
+        let m = remotePlayerMeshes[rp.id];
+        if (!m) {
+          m = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.1, 6, 10), remoteMat);
+          scene.add(m);
+          remotePlayerMeshes[rp.id] = m;
+        }
+        m.position.set(rp.x, 1.0, rp.z);
+      }
+
+      function removeRemotePlayerMesh(id) {
+        const m = remotePlayerMeshes[id];
+        if (m) {
+          scene.remove(m);
+          delete remotePlayerMeshes[id];
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function ensureAudio() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playDeathScareAudio() {
+        const actx = ensureAudio();
+        if (!actx) return;
+        try {
+          const now = actx.currentTime;
+          const osc1 = actx.createOscillator();
+          const osc2 = actx.createOscillator();
+          const gain = actx.createGain();
+
+          osc1.type = "sawtooth";
+          osc1.frequency.setValueAtTime(180, now);
+          osc1.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+          osc1.frequency.exponentialRampToValueAtTime(220, now + 1.3);
+
+          osc2.type = "square";
+          osc2.frequency.setValueAtTime(110, now);
+          osc2.frequency.linearRampToValueAtTime(45, now + 1.25);
+
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(actx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 1.35);
+          osc2.stop(now + 1.35);
+        } catch (_) {}
+      }
+
+      function renderActiveRoomsList() {
+        const roomNames = Object.keys(state.activeRooms).filter((r) => state.activeRooms[r] > 0);
+        if (!roomNames.length) {
+          roomsStatusTagEl.textContent = "لا توجد غرف نشطة حالياً";
+          roomsListEl.innerHTML = '<div class="rooms-empty">لا توجد غرف نشطة حالياً — اكتب اسم غرفة واضغط دخول لبدء غرفة جديدة.</div>';
+          return;
+        }
+        roomsStatusTagEl.textContent = `غرف نشطة: ${roomNames.length}`;
+        roomsListEl.innerHTML = "";
+        for (const rName of roomNames) {
+          const count = state.activeRooms[rName];
+          const item = document.createElement("div");
+          item.className = "room-item";
+          item.innerHTML = `<span>${rName}</span><span class="room-count">${count} لاعب</span>`;
+          item.addEventListener("click", () => {
+            roomInput.value = rName;
+          });
+          roomsListEl.appendChild(item);
+        }
+      }
+
+      function setRedEdges(active) {
+        state.spotted = Boolean(active);
+        if (state.spotted && state.playing && !state.dead) {
+          redEdgesEl.classList.add("active");
+        } else {
+          redEdgesEl.classList.remove("active");
+        }
+      }
+
+      function triggerDeathJumpscare() {
+        if (state.dead) return;
+        state.dead = true;
+        state.playing = false;
+        setRedEdges(false);
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        hudEl.style.display = "none";
+
+        deathScareEl.style.display = "flex";
+        playDeathScareAudio();
+
+        requestAnimationFrame(() => {
+          boiledFaceEl.style.transform = "scale(2.05)";
+          boiledFaceEl.classList.add("active");
+        });
+
+        sendSocketMessage({
+          type: "player_died",
+          id: state.playerId,
+          room: state.roomName
+        });
+
+        clearTimeout(deathScareTimeout);
+        deathScareTimeout = setTimeout(() => {
+          boiledFaceEl.classList.remove("active");
+          boiledFaceEl.style.transform = "scale(0.2)";
+          deathScareEl.style.display = "none";
+          endTitleEl.textContent = "لقد قتلك الوحش";
+          endBannerEl.style.display = "flex";
+        }, 1500);
+      }
+
+      function triggerWin() {
+        if (state.won || state.dead) return;
+        state.won = true;
+        state.playing = false;
+        setRedEdges(false);
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        hudEl.style.display = "none";
+        endTitleEl.textContent = "تم جمع الكيك والنجاة";
+        endBannerEl.style.display = "flex";
+      }
+
+      function initMatchState() {
+        state.dead = false;
+        state.won = false;
+        state.cakesCollected = 0;
+        state.stamina = 100;
+        state.sprinting = false;
+        state.spotted = false;
+        state.player = { x: 8, z: 8, r: 0.75, yaw: 0, pitch: 0 };
+        state.monster = { x: 60, z: 60, r: 1.05, speed: 6.4 };
+        state.cakes = cakeSpawns.map((c, idx) => ({
+          id: idx,
+          x: c.x,
+          z: c.z,
+          collected: false
+        }));
+        for (let i = 0; i < cakeMeshes.length; i++) {
+          cakeMeshes[i].visible = true;
+        }
+        updateHud();
+      }
+
+      function updateHud() {
+        cakeHudEl.textContent = `الكيك: ${state.cakesCollected} / ${TARGET_CAKES}`;
+        staminaHudEl.textContent = `الطاقة: ${Math.round(state.stamina)}%`;
+        const totalPlayers = 1 + Object.keys(state.remotePlayers).length;
+        playersHudEl.textContent = `الغرفة: ${state.roomName} — اللاعبون: ${totalPlayers}`;
+      }
+
+      function sendSocketMessage(payload) {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          try {
+            socket.send(JSON.stringify(payload));
+          } catch (_) {}
+        }
+      }
+
+      function connectServer(wsUrl, roomName, playerName) {
+        const cleanUrl = (wsUrl || "").trim();
+        if (!cleanUrl) return;
+
+        if (socket) {
+          try { socket.close(); } catch (_) {}
+          socket = null;
+        }
+
+        try {
+          socket = new WebSocket(cleanUrl);
+        } catch (_) {
+          return;
+        }
+
+        socket.addEventListener("open", () => {
+          sendSocketMessage({ type: "list_rooms" });
+          sendSocketMessage({
+            type: "join",
+            room: roomName,
+            id: state.playerId,
+            name: playerName,
+            x: state.player.x,
+            z: state.player.z
+          });
+        });
+
+        socket.addEventListener("message", (event) => {
+          let msg = null;
+          try {
+            msg = JSON.parse(event.data);
+          } catch (_) {
+            return;
+          }
+          if (!msg || !msg.type) return;
+
+          if (msg.type === "rooms_list" && msg.rooms && typeof msg.rooms === "object") {
+            state.activeRooms = msg.rooms;
+            renderActiveRoomsList();
+          } else if (msg.type === "player_move" && msg.id && msg.id !== state.playerId) {
+            const rp = {
+              id: msg.id,
+              name: msg.name || "Player",
+              x: Number(msg.x) || 8,
+              z: Number(msg.z) || 8,
+              lastSeen: Date.now()
+            };
+            state.remotePlayers[msg.id] = rp;
+            syncRemotePlayerMesh(rp);
+            updateHud();
+          } else if (msg.type === "player_left" && msg.id) {
+            delete state.remotePlayers[msg.id];
+            removeRemotePlayerMesh(msg.id);
+            updateHud();
+          } else if (msg.type === "cake_taken" && typeof msg.cakeId === "number") {
+            const cake = state.cakes.find((c) => c.id === msg.cakeId);
+            if (cake && !cake.collected) {
+              cake.collected = true;
+              if (cakeMeshes[cake.id]) cakeMeshes[cake.id].visible = false;
+              state.cakesCollected = Math.min(TARGET_CAKES, state.cakesCollected + 1);
+              updateHud();
+              if (state.cakesCollected >= TARGET_CAKES) {
+                triggerWin();
+              }
+            }
+          }
+        });
+      }
+
+      function collidesWithWall3D(x, z, r) {
+        if (x - r < 1.6 || x + r > WORLD_SIZE - 1.6 || z - r < 1.6 || z + r > WORLD_SIZE - 1.6) {
+          return true;
+        }
+        for (const w of walls) {
+          const closestX = Math.max(w.x, Math.min(x, w.x + w.w));
+          const closestZ = Math.max(w.z, Math.min(z, w.z + w.d));
+          const dx = x - closestX;
+          const dz = z - closestZ;
+          if (dx * dx + dz * dz < r * r) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function moveEntity3D(ent, vx, vz, dt) {
+        const nextX = ent.x + vx * dt;
+        if (!collidesWithWall3D(nextX, ent.z, ent.r)) {
+          ent.x = nextX;
+        }
+        const nextZ = ent.z + vz * dt;
+        if (!collidesWithWall3D(ent.x, nextZ, ent.r)) {
+          ent.z = nextZ;
+        }
+      }
+
+      function updateGame3D(dt, now) {
+        if (!state.playing || state.dead || state.won) return;
+
+        if (keys["ArrowLeft"]) state.player.yaw += 2.2 * dt;
+        if (keys["ArrowRight"]) state.player.yaw -= 2.2 * dt;
+
+        let forwardInput = -moveVec.y;
+        let strafeInput = moveVec.x;
+        if (keys["KeyW"]) forwardInput += 1;
+        if (keys["KeyS"]) forwardInput -= 1;
+        if (keys["KeyD"]) strafeInput += 1;
+        if (keys["KeyA"]) strafeInput -= 1;
+
+        const len = Math.hypot(forwardInput, strafeInput);
+        if (len > 0) {
+          forwardInput /= len;
+          strafeInput /= len;
+        }
+
+        const forwardX = -Math.sin(state.player.yaw);
+        const forwardZ = -Math.cos(state.player.yaw);
+        const rightX = Math.cos(state.player.yaw);
+        const rightZ = -Math.sin(state.player.yaw);
+
+        const moveX = forwardX * forwardInput + rightX * strafeInput;
+        const moveZ = forwardZ * forwardInput + rightZ * strafeInput;
+
+        const wantsSprint = Boolean(keys["ShiftLeft"] || keys["ShiftRight"] || state.sprinting);
+        if (wantsSprint && len > 0 && state.stamina > 2) {
+          state.stamina = Math.max(0, state.stamina - 28 * dt);
+          moveEntity3D(state.player, moveX * 9.8, moveZ * 9.8, dt);
+        } else {
+          state.stamina = Math.min(100, state.stamina + 16 * dt);
+          moveEntity3D(state.player, moveX * 6.6, moveZ * 6.6, dt);
+        }
+
+        for (const cake of state.cakes) {
+          if (!cake.collected) {
+            const distCake = Math.hypot(state.player.x - cake.x, state.player.z - cake.z);
+            if (distCake < state.player.r + 1.15) {
+              cake.collected = true;
+              if (cakeMeshes[cake.id]) cakeMeshes[cake.id].visible = false;
+              state.cakesCollected = Math.min(TARGET_CAKES, state.cakesCollected + 1);
+              updateHud();
+              sendSocketMessage({
+                type: "cake_taken",
+                cakeId: cake.id,
+                room: state.roomName
+              });
+              if (state.cakesCollected >= TARGET_CAKES) {
+                triggerWin();
+                return;
+              }
+            }
+          }
+        }
+
+        const dx = state.player.x - state.monster.x;
+        const dz = state.player.z - state.monster.z;
+        const distMonster = Math.hypot(dx, dz);
+
+        const isSpotted = distMonster < 16.5;
+        setRedEdges(isSpotted);
+
+        if (distMonster > 0.05) {
+          const chaseSpeed = isSpotted ? state.monster.speed * 1.12 : state.monster.speed * 0.78;
+          moveEntity3D(state.monster, (dx / distMonster) * chaseSpeed, (dz / distMonster) * chaseSpeed, dt);
+          monsterMesh.rotation.y = Math.atan2(dx, dz);
+        }
+
+        if (distMonster < state.player.r + state.monster.r - 0.15) {
+          triggerDeathJumpscare();
+          return;
+        }
+
+        for (let i = 0; i < cakeMeshes.length; i++) {
+          if (cakeMeshes[i].visible) {
+            cakeMeshes[i].rotation.y += 1.6 * dt;
+            cakeMeshes[i].position.y = Math.sin(now * 0.004 + i) * 0.12;
+          }
+        }
+
+        if (now - lastSyncTime > 90) {
+          lastSyncTime = now;
+          sendSocketMessage({
+            type: "player_move",
+            id: state.playerId,
+            name: state.playerName,
+            room: state.roomName,
+            x: Number(state.player.x.toFixed(2)),
+            z: Number(state.player.z.toFixed(2))
+          });
+        }
+
+        const wallClock = Date.now();
+        for (const id of Object.keys(state.remotePlayers)) {
+          if (wallClock - state.remotePlayers[id].lastSeen > 8000) {
+            delete state.remotePlayers[id];
+            removeRemotePlayerMesh(id);
+            updateHud();
+          }
+        }
+
+        updateHud();
+      }
+
+      function renderScene3D(now) {
+        monsterMesh.position.set(state.monster.x, Math.sin(now * 0.006) * 0.14, state.monster.z);
+
+        if (state.playing) {
+          camera.position.set(state.player.x, 1.85 + Math.sin(now * 0.01) * 0.04, state.player.z);
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = state.player.yaw;
+          camera.rotation.x = state.player.pitch;
+          playerLight.position.set(state.player.x, 2.3, state.player.z);
+        } else {
+          lobbyAngle += 0.004;
+          const lx = WORLD_SIZE * 0.5 + Math.cos(lobbyAngle) * 14;
+          const lz = WORLD_SIZE * 0.5 + Math.sin(lobbyAngle) * 14;
+          camera.position.set(lx, 2.4, lz);
+          camera.lookAt(WORLD_SIZE * 0.5, 2.0, WORLD_SIZE * 0.5);
+          playerLight.position.set(lx, 2.8, lz);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      let lastFrame = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        updateGame3D(dt, now);
+        renderScene3D(now);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      joinBtn.addEventListener("click", () => {
+        ensureAudio();
+        const wsVal = serverInput.value.trim() || "wss://boild-1.onrender.com";
+        const pName = (nameInput.value.trim() || "Player").slice(0, 16);
+        const rName = (roomInput.value.trim() || "room1").slice(0, 16);
+
+        state.playerName = pName;
+        state.roomName = rName;
+
+        initMatchState();
+        connectServer(wsVal, rName, pName);
+
+        lobbyEl.style.display = "none";
+        endBannerEl.style.display = "none";
+        hudEl.style.display = "flex";
+        lookZoneEl.style.display = "block";
+        touchControlsEl.style.display = "block";
+        state.playing = true;
+      });
+
+      retryBtn.addEventListener("click", () => {
+        setRedEdges(false);
+        endBannerEl.style.display = "none";
+        hudEl.style.display = "none";
+        lookZoneEl.style.display = "none";
+        touchControlsEl.style.display = "none";
+        lobbyEl.style.display = "flex";
+        renderActiveRoomsList();
+      });
+
+      let lookPointerId = null;
+      let lastLookX = 0;
+      let lastLookY = 0;
+
+      lookZoneEl.addEventListener("pointerdown", (e) => {
+        if (!state.playing) return;
+        lookPointerId = e.pointerId;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+      });
+
+      lookZoneEl.addEventListener("pointermove", (e) => {
+        if (!state.playing || e.pointerId !== lookPointerId) return;
+        const dx = e.clientX - lastLookX;
+        const dy = e.clientY - lastLookY;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+        state.player.yaw -= dx * 0.0065;
+        state.player.pitch = Math.max(-0.55, Math.min(0.55, state.player.pitch - dy * 0.0045));
+      });
+
+      lookZoneEl.addEventListener("pointerup", (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+
+      lookZoneEl.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === lookPointerId) lookPointerId = null;
+      });
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      let stickPointerId = null;
+      const maxRadius = 42;
+
+      function resetStick() {
+        stickPointerId = null;
+        moveVec.x = 0;
+        moveVec.y = 0;
+        stickKnob.style.transform = "translate(0px, 0px)";
+      }
+
+      stickZone.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stickPointerId = e.pointerId;
+        stickZone.setPointerCapture(e.pointerId);
+        updateStick(e);
+      });
+
+      stickZone.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== stickPointerId) return;
+        updateStick(e);
+      });
+
+      stickZone.addEventListener("pointerup", (e) => {
+        if (e.pointerId === stickPointerId) resetStick();
+      });
+
+      stickZone.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === stickPointerId) resetStick();
+      });
+
+      function updateStick(e) {
+        const rect = stickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = e.clientX - cx;
+        let dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        moveVec.x = dx / maxRadius;
+        moveVec.y = dy / maxRadius;
+      }
+
+      sprintBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        state.sprinting = true;
+      });
+
+      sprintBtn.addEventListener("pointerup", () => {
+        state.sprinting = false;
+      });
+
+      sprintBtn.addEventListener("pointercancel", () => {
+        state.sprinting = false;
+      });
+    })();
+  </script>
+</body>
+</html>
